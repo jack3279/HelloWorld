@@ -3,8 +3,9 @@
  * Build the L01 Scratch starter (and teacher key) from repo pixel assets.
  *
  * Starter: Steve has a green-flag shell + a disconnected "change x by 10".
- * Characters are rasterized PNGs (Scratch's SVG engine cannot draw our voxel
- * meshes). Source SVGs live in assets/; PNGs in starters/costumes/.
+ * Costumes are color-run SVGs (same kind Scratch draws for the grass backdrop),
+ * flattened from the voxel model frames in assets/. Idle loops on green flag;
+ * run/walk frames are already on the sprite for later lessons.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -12,7 +13,6 @@ import { fileURLToPath } from "node:url";
 import {
   block,
   broadcastInput,
-  costumeFromPng,
   costumeFromSvg,
   extractGraphic,
   numInput,
@@ -24,6 +24,7 @@ import {
   uid,
   zipSb3,
 } from "./lib/scratch-sb3.mjs";
+import { pngToRunSvg } from "./lib/scratch-run-svg.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "curriculum/beginner/starters");
@@ -45,6 +46,27 @@ function readAsset(rel) {
 function readBin(rel) {
   return readFileSync(join(ROOT, rel));
 }
+
+function costumeFromFrame(name, rel, cx, cy) {
+  return costumeFromSvg(name, pngToRunSvg(readBin(rel)).svg, cx, cy);
+}
+
+const STEVE_IDLE = [
+  ["站立-a", "curriculum/beginner/starters/costumes/steve-idle-a.png"],
+  ["站立-b", "curriculum/beginner/starters/costumes/steve-idle-b.png"],
+];
+const STEVE_RUN = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [
+  `跑-${i + 1}`,
+  `curriculum/beginner/starters/costumes/steve-run-${i}.png`,
+]);
+const GOLEM_IDLE = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [
+  `站立-${i + 1}`,
+  `curriculum/beginner/starters/costumes/golem-idle-${i}.png`,
+]);
+const GOLEM_WALK = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [
+  `走-${i + 1}`,
+  `curriculum/beginner/starters/costumes/golem-walk-${i}.png`,
+]);
 
 function makeBackdrop() {
   const grass = extractGraphic(readAsset("assets/blocks/grass-side.svg"));
@@ -83,6 +105,47 @@ function chain(blocks, ids) {
       delete blocks[id].y;
     }
   }
+}
+
+function addSwitchCostume(blocks, costumeName) {
+  const id = uid();
+  const menuId = uid();
+  blocks[id] = block("looks_switchcostumeto", {
+    inputs: { COSTUME: [1, menuId] },
+    topLevel: false,
+  });
+  blocks[menuId] = block("looks_costume", {
+    parent: id,
+    shadow: true,
+    fields: { COSTUME: [costumeName, null] },
+    topLevel: false,
+  });
+  return id;
+}
+
+function addIdleLoop(blocks, costumeNames, waitSecs, x, y) {
+  const flagId = uid();
+  const foreverId = uid();
+  const stepIds = [];
+  for (const name of costumeNames) {
+    stepIds.push(addSwitchCostume(blocks, name));
+    const waitId = uid();
+    blocks[waitId] = block("control_wait", {
+      inputs: { DURATION: [1, [5, String(waitSecs)]] },
+      topLevel: false,
+    });
+    stepIds.push(waitId);
+  }
+  blocks[flagId] = block("event_whenflagclicked", { x, y });
+  blocks[foreverId] = block("control_forever", {
+    inputs: { SUBSTACK: [2, stepIds[0]] },
+  });
+  chain(blocks, [flagId, foreverId]);
+  chain(blocks, stepIds);
+  blocks[stepIds[0]].parent = foreverId;
+  blocks[stepIds[0]].topLevel = false;
+  delete blocks[stepIds[0]].x;
+  delete blocks[stepIds[0]].y;
 }
 
 function steveScripts(fillConnected) {
@@ -127,6 +190,14 @@ function steveScripts(fillConnected) {
     blocks[changeId].next = null;
     blocks[changeId].topLevel = true;
   }
+
+  addIdleLoop(
+    blocks,
+    STEVE_IDLE.map(([name]) => name),
+    0.16,
+    40,
+    340,
+  );
 
   return { blocks, comments };
 }
@@ -213,6 +284,13 @@ function golemScripts() {
     },
   });
   chain(blocks, [recvId, say2Id]);
+  addIdleLoop(
+    blocks,
+    GOLEM_IDLE.map(([name]) => name),
+    0.12,
+    40,
+    400,
+  );
   return { blocks, comments: {} };
 }
 
@@ -228,14 +306,14 @@ export function buildL01(fillConnected) {
   };
 
   const backdrop = addCostume(makeBackdrop());
-  const steveCostume = addCostume(
-    costumeFromPng("站立", readBin("curriculum/beginner/starters/costumes/steve-idle.png"), 256, 600),
+  const steveCostumes = [...STEVE_IDLE, ...STEVE_RUN].map(([name, rel]) =>
+    addCostume(costumeFromFrame(name, rel, 128, 300)),
   );
   const appleCostume = addCostume(
-    costumeFromPng("苹果", readBin("curriculum/beginner/starters/costumes/apple.png"), 512, 860),
+    costumeFromSvg("苹果", readAsset("assets/items/apple.svg"), 256, 430),
   );
-  const golemCostume = addCostume(
-    costumeFromPng("站立", readBin("curriculum/beginner/starters/costumes/golem-idle.png"), 496, 1080),
+  const golemCostumes = [...GOLEM_IDLE, ...GOLEM_WALK].map(([name, rel]) =>
+    addCostume(costumeFromFrame(name, rel, 248, 540)),
   );
 
   const steve = steveScripts(fillConnected);
@@ -249,7 +327,7 @@ export function buildL01(fillConnected) {
     }),
     spriteTarget({
       name: "史蒂夫",
-      costumes: [steveCostume],
+      costumes: steveCostumes,
       blocks: steve.blocks,
       comments: steve.comments,
       layerOrder: 3,
@@ -270,7 +348,7 @@ export function buildL01(fillConnected) {
     }),
     spriteTarget({
       name: "大石",
-      costumes: [golemCostume],
+      costumes: golemCostumes,
       blocks: golem.blocks,
       comments: golem.comments,
       layerOrder: 1,

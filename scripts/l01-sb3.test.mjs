@@ -12,18 +12,20 @@ function steve(project) {
   return project.targets.find((t) => t.name === "史蒂夫");
 }
 
-function chainOpcodes(sprite, startOpcode) {
-  const hat = Object.values(sprite.blocks).find(
-    (b) => b.opcode === startOpcode && b.topLevel,
+function chainOpcodes(sprite, startOpcode, throughOpcode) {
+  const hats = Object.entries(sprite.blocks).filter(
+    ([, b]) => b.opcode === startOpcode && b.topLevel,
   );
-  assert.ok(hat, `missing ${startOpcode}`);
-  const names = [];
-  let id = Object.entries(sprite.blocks).find(([, b]) => b === hat)?.[0];
-  while (id) {
-    names.push(sprite.blocks[id].opcode);
-    id = sprite.blocks[id].next;
+  for (const [startId] of hats) {
+    const names = [];
+    let id = startId;
+    while (id) {
+      names.push(sprite.blocks[id].opcode);
+      id = sprite.blocks[id].next;
+    }
+    if (!throughOpcode || names.includes(throughOpcode)) return names;
   }
-  return names;
+  assert.fail(`missing ${startOpcode} chain`);
 }
 
 describe("L01 sb3", () => {
@@ -45,7 +47,7 @@ describe("L01 sb3", () => {
   it("gives Steve a green-flag shell and a disconnected change-x block", () => {
     const { json } = buildL01(false);
     const sprite = steve(json);
-    assert.deepEqual(chainOpcodes(sprite, "event_whenflagclicked"), [
+    assert.deepEqual(chainOpcodes(sprite, "event_whenflagclicked", "motion_gotoxy"), [
       "event_whenflagclicked",
       "looks_show",
       "motion_gotoxy",
@@ -61,7 +63,7 @@ describe("L01 sb3", () => {
   it("connects change-x in the teacher key and uses 200", () => {
     const { json } = buildL01(true);
     const sprite = steve(json);
-    assert.deepEqual(chainOpcodes(sprite, "event_whenflagclicked"), [
+    assert.deepEqual(chainOpcodes(sprite, "event_whenflagclicked", "motion_changexby"), [
       "event_whenflagclicked",
       "looks_show",
       "motion_gotoxy",
@@ -86,12 +88,23 @@ describe("L01 sb3", () => {
     assert.ok(Object.values(golem.blocks).some((b) => b.opcode === "event_whenbroadcastreceived"));
     assert.equal(json.targets[0].broadcasts["拿到苹果"], "拿到苹果");
     const steveSprite = steve(json);
-    assert.equal(steveSprite.costumes[0].dataFormat, "png");
-    assert.equal(steveSprite.costumes[0].bitmapResolution, 2);
-    assert.equal(json.targets.find((t) => t.name === "苹果").costumes[0].dataFormat, "png");
-    assert.equal(json.targets.find((t) => t.name === "大石").costumes[0].dataFormat, "png");
+    assert.equal(steveSprite.costumes[0].dataFormat, "svg");
+    assert.equal(steveSprite.costumes.length, 10);
+    assert.deepEqual(
+      steveSprite.costumes.map((c) => c.name),
+      ["站立-a", "站立-b", "跑-1", "跑-2", "跑-3", "跑-4", "跑-5", "跑-6", "跑-7", "跑-8"],
+    );
+    assert.equal(golem.costumes[0].dataFormat, "svg");
+    assert.equal(golem.costumes.length, 16);
+    assert.equal(json.targets.find((t) => t.name === "苹果").costumes[0].dataFormat, "svg");
     assert.equal(json.targets[0].costumes[0].dataFormat, "svg");
     assert.equal(steveSprite.rotationStyle, "left-right");
+    assert.ok(Object.values(steveSprite.blocks).some((b) => b.opcode === "looks_switchcostumeto"));
+    assert.ok(Object.values(golem.blocks).some((b) => b.opcode === "looks_switchcostumeto"));
+    const files = unzipSb3(buildL01(false).zip);
+    const steveSvg = files[steveSprite.costumes[0].md5ext].toString("utf8");
+    assert.match(steveSvg, /<path fill="#/);
+    assert.doesNotMatch(steveSvg, /id="steve"/);
   });
 
   it("writes committed starter files that stay in sync", () => {

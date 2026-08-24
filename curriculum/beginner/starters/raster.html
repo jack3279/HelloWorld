@@ -8,15 +8,12 @@
 <img id="c" alt="costume">
 <script>
   const q = new URLSearchParams(location.search);
-  const src = q.get("src");
-  const scale = Number(q.get("scale") || "2");
   const img = document.getElementById("c");
+  const scale = Number(q.get("scale") || "1");
   img.onload = () => {
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
-    img.style.width = w + "px";
-    img.style.height = h + "px";
+    img.style.width = img.naturalWidth * scale + "px";
+    img.style.height = img.naturalHeight * scale + "px";
     document.body.dataset.ready = "1";
   };
-  img.src = src;
+  img.src = q.get("src");
 </script>

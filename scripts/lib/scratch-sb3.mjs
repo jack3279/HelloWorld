@@ -17,14 +17,26 @@ export function uid() {
 }
 
 export function sanitizeSvg(svg) {
-  return svg
+  let out = svg
     .replace(/<\?xml[\s\S]*?\?>/g, "")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<title\b[\s\S]*?<\/title>/gi, "")
     .replace(/<desc\b[\s\S]*?<\/desc>/gi, "")
-    .replace(/\s(?:role|aria-labelledby|aria-label)="[^"]*"/g, "")
+    .replace(/\s(?:role|aria-labelledby|aria-label|class|data-face)="[^"]*"/g, "")
+    // Paper.js / Scratch chokes on hairline seam strokes on voxel quads.
+    .replace(/\sstroke="[^"]*"/g, "")
+    .replace(/\sstroke-width="[^"]*"/g, "")
+    .replace(/\sstroke-linejoin="[^"]*"/g, "")
     .replace(/\s+$/g, "")
     .trim();
+  out = out.replace(/<svg\b([^>]*)>/i, (_, attrs) => {
+    let a = attrs;
+    if (!/\bxmlns=/.test(a)) a += ' xmlns="http://www.w3.org/2000/svg"';
+    if (!/\bxmlns:xlink=/.test(a)) a += ' xmlns:xlink="http://www.w3.org/1999/xlink"';
+    if (!/\bversion=/.test(a)) a += ' version="1.1"';
+    return `<svg${a}>`;
+  });
+  return out;
 }
 
 export function extractGraphic(svg) {
