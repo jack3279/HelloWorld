@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>raster</title>
+<style>
+  html, body { margin: 0; background: transparent; }
+  img { display: block; image-rendering: pixelated; }
+</style>
+<img id="c" alt="costume">
+<script>
+  const q = new URLSearchParams(location.search);
+  const src = q.get("src");
+  const scale = Number(q.get("scale") || "2");
+  const img = document.getElementById("c");
+  img.onload = () => {
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    img.style.width = w + "px";
+    img.style.height = h + "px";
+    document.body.dataset.ready = "1";
+  };
+  img.src = src;
+</script>
