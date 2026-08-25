@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { md5, unzipSb3 } from "./lib/scratch-sb3.mjs";
-import { buildL01 } from "./generate-l01-sb3.mjs";
+import { buildL01, GROUND_Y } from "./generate-l01-sb3.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -111,5 +111,17 @@ describe("L01 sb3", () => {
     const { zip } = buildL01(false);
     const onDisk = readFileSync(join(ROOT, "curriculum/beginner/starters/L01-我和我的大石.sb3"));
     assert.equal(Buffer.compare(zip, onDisk), 0);
+  });
+
+  it("enlarges ground tiles so padded block SVGs meet without seams", () => {
+    const { zip, json } = buildL01(false);
+    const files = unzipSb3(zip);
+    const svg = files[json.targets[0].costumes[0].md5ext].toString("utf8");
+    assert.doesNotMatch(svg, /scale\(0\.09375\)/);
+    assert.doesNotMatch(svg, /translate\(512,/);
+    assert.match(svg, /scale\(0\.16\)/);
+    assert.match(svg, /fill="#79553a"/);
+    assert.equal(json.targets.find((t) => t.name === "史蒂夫").y, GROUND_Y);
+    assert.equal((svg.match(/<g transform="translate/g) ?? []).length, 16);
   });
 });

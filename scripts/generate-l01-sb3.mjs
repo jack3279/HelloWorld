@@ -6,6 +6,8 @@
  * Costumes are color-run SVGs (same kind Scratch draws for the grass backdrop),
  * flattened from the voxel model frames in assets/. Idle loops on green flag;
  * run/walk frames are already on the sprite for later lessons.
+ * Grass/dirt tiles scale the inner 400px texture (not the 56px pad) so
+ * neighboring blocks overlap by 4px and Scratch does not show seams.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -31,7 +33,19 @@ const OUT_DIR = join(ROOT, "curriculum/beginner/starters");
 
 const BROADCAST_GOT_APPLE = "拿到苹果";
 
-const GROUND_Y = -84;
+const STAGE_W = 480;
+const STAGE_H = 360;
+const BLOCK_VIEW = 512;
+const BLOCK_PAD = 56;
+const BLOCK_INNER = BLOCK_VIEW - BLOCK_PAD * 2;
+const TILE_COLS = 8;
+const TILE = STAGE_W / TILE_COLS;
+const SEAM_OVERLAP = 4;
+const TILE_SCALE = (TILE + SEAM_OVERLAP) / BLOCK_INNER;
+const GROUND_ROWS = 2;
+const GROUND_TOP = STAGE_H - TILE * GROUND_ROWS;
+export const GROUND_Y = STAGE_H / 2 - GROUND_TOP;
+
 const STEVE_X = -180;
 const APPLE_X = 20;
 const GOLEM_X = 168;
@@ -68,27 +82,29 @@ const GOLEM_WALK = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [
   `curriculum/beginner/starters/costumes/golem-walk-${i}.png`,
 ]);
 
+function tileRow(graphic, top) {
+  const cells = [];
+  for (let i = 0; i < TILE_COLS; i += 1) {
+    const x = i * TILE - BLOCK_PAD * TILE_SCALE;
+    const y = top - BLOCK_PAD * TILE_SCALE;
+    cells.push(`<g transform="translate(${x},${y}) scale(${TILE_SCALE})">${graphic}</g>`);
+  }
+  return cells.join("");
+}
+
 function makeBackdrop() {
   const grass = extractGraphic(readAsset("assets/blocks/grass-side.svg"));
   const dirt = extractGraphic(readAsset("assets/blocks/dirt.svg"));
-  const tiles = [];
-  for (let i = 0; i < 10; i += 1) {
-    tiles.push(`<g transform="translate(${i * 512},0)">${grass}</g>`);
-  }
-  const dirtTiles = [];
-  for (let i = 0; i < 10; i += 1) {
-    dirtTiles.push(`<g transform="translate(${i * 512},0)">${dirt}</g>`);
-  }
-  const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 480 360" width="480" height="360">
-  <rect width="480" height="360" fill="#7ec8f2"/>
-  <rect width="480" height="96" fill="#5eb0e6"/>
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 ${STAGE_W} ${STAGE_H}" width="${STAGE_W}" height="${STAGE_H}">
+  <rect width="${STAGE_W}" height="${STAGE_H}" fill="#7ec8f2"/>
+  <rect width="${STAGE_W}" height="96" fill="#5eb0e6"/>
   <circle cx="404" cy="52" r="28" fill="#ffe566"/>
   <circle cx="404" cy="52" r="18" fill="#fff3a1"/>
-  <g transform="translate(0,264) scale(0.09375)">${tiles.join("")}</g>
-  <g transform="translate(0,312) scale(0.09375)">${dirtTiles.join("")}</g>
+  <rect x="0" y="${GROUND_TOP}" width="${STAGE_W}" height="${TILE * GROUND_ROWS}" fill="#79553a"/>
+  ${tileRow(grass, GROUND_TOP)}
+  ${tileRow(dirt, GROUND_TOP + TILE)}
 </svg>`;
-  return costumeFromSvg("草地", svg, 240, 180);
+  return costumeFromSvg("草地", svg, STAGE_W / 2, STAGE_H / 2);
 }
 
 function chain(blocks, ids) {

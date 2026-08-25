@@ -20,4 +20,6 @@ npm run generate:l01
 
 绿旗后站立帧会自己循环。跑步 / 走路造型先挂在角色上，第 5 课再让学生填「下一个造型」。
 
+地面方块按贴图**内部 400px**放大（忽略四周 56px 留白），相邻重叠 4px，底下再铺一层泥土色，避免 Scratch 画出细缝。
+
 打开方式：Scratch 3 桌面版、[scratch.mit.edu](https://scratch.mit.edu/projects/editor) 或 [TurboWarp](https://turbowarp.org/editor) → 文件 → 从电脑中加载。
