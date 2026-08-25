@@ -52,7 +52,7 @@
     "generate:l01": "node scripts/generate-l01-sb3.mjs l01",
     "generate:l02": "node scripts/generate-l01-sb3.mjs l02",
     "generate:starters": "node scripts/generate-l01-sb3.mjs all",
-    "check:l01": "node --test scripts/l01-sb3.test.mjs",
+    "check:l01": "node --test scripts/l01-sb3.test.mjs scripts/scratch-vector-svg.test.mjs",
     "preview": "vite preview",
     "postinstall": "node scripts/copy-canvaskit.mjs"
   },

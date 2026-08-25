@@ -104,7 +104,10 @@ describe("L01 sb3", () => {
     const files = unzipSb3(buildL01(false).zip);
     const steveSvg = files[steveSprite.costumes[0].md5ext].toString("utf8");
     assert.match(steveSvg, /<path fill="#/);
+    assert.match(steveSvg, / d="[^"]*L/);
     assert.doesNotMatch(steveSvg, /id="steve"/);
+    assert.doesNotMatch(steveSvg, /stroke="/);
+    assert.ok([...Object.keys(files)].every((name) => name === "project.json" || name.endsWith(".svg")));
   });
 
   it("writes committed starter files that stay in sync", () => {

@@ -3,9 +3,9 @@
  * Build the L01 Scratch starter (and teacher key) from repo pixel assets.
  *
  * Starter: Steve has a green-flag shell + a disconnected "change x by 10".
- * Costumes are color-run SVGs (same kind Scratch draws for the grass backdrop),
- * flattened from the voxel model frames in assets/. Idle loops on green flag;
- * run/walk frames are already on the sprite for later lessons.
+ * Costumes are flat vector SVGs from assets/ (same idea as the apple/grass
+ * color paths). Voxel meshes are flattened for Scratch Paper.js; no PNG.
+ * Idle loops on green flag; run/walk frames sit on the sprite for later lessons.
  * Grass/dirt tiles scale the inner 400px texture (not the 56px pad) so
  * neighboring blocks overlap by 4px and Scratch does not show seams.
  */
@@ -26,7 +26,7 @@ import {
   uid,
   zipSb3,
 } from "./lib/scratch-sb3.mjs";
-import { pngToRunSvg } from "./lib/scratch-run-svg.mjs";
+import { flattenVoxelSvgForScratch } from "./lib/scratch-vector-svg.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "curriculum/beginner/starters");
@@ -57,29 +57,25 @@ function readAsset(rel) {
   return readFileSync(join(ROOT, rel), "utf8");
 }
 
-function readBin(rel) {
-  return readFileSync(join(ROOT, rel));
-}
-
-function costumeFromFrame(name, rel, cx, cy) {
-  return costumeFromSvg(name, pngToRunSvg(readBin(rel)).svg, cx, cy);
+function costumeFromAsset(name, rel, cx, cy) {
+  return costumeFromSvg(name, flattenVoxelSvgForScratch(readAsset(rel)).svg, cx, cy);
 }
 
 const STEVE_IDLE = [
-  ["站立-a", "curriculum/beginner/starters/costumes/steve-idle-a.png"],
-  ["站立-b", "curriculum/beginner/starters/costumes/steve-idle-b.png"],
+  ["站立-a", "assets/steve-sprites/idle-a.svg"],
+  ["站立-b", "assets/steve-sprites/idle-b.svg"],
 ];
 const STEVE_RUN = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [
   `跑-${i + 1}`,
-  `curriculum/beginner/starters/costumes/steve-run-${i}.png`,
+  `assets/steve-sprites/run-${i}.svg`,
 ]);
 const GOLEM_IDLE = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [
   `站立-${i + 1}`,
-  `curriculum/beginner/starters/costumes/golem-idle-${i}.png`,
+  `assets/iron-golem-sprites/idle-${i}.svg`,
 ]);
 const GOLEM_WALK = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [
   `走-${i + 1}`,
-  `curriculum/beginner/starters/costumes/golem-walk-${i}.png`,
+  `assets/iron-golem-sprites/walk-${i}.svg`,
 ]);
 
 function tileRow(graphic, top) {
@@ -379,13 +375,13 @@ export function buildLesson(lesson, fillConnected) {
 
   const backdrop = addCostume(makeBackdrop());
   const steveCostumes = [...STEVE_IDLE, ...STEVE_RUN].map(([name, rel]) =>
-    addCostume(costumeFromFrame(name, rel, 128, 300)),
+    addCostume(costumeFromAsset(name, rel, 128, 300)),
   );
   const appleCostume = addCostume(
     costumeFromSvg("苹果", readAsset("assets/items/apple.svg"), 256, 430),
   );
   const golemCostumes = [...GOLEM_IDLE, ...GOLEM_WALK].map(([name, rel]) =>
-    addCostume(costumeFromFrame(name, rel, 248, 540)),
+    addCostume(costumeFromAsset(name, rel, 248, 540)),
   );
 
   const steve = steveScripts(lesson, fillConnected);
