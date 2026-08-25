@@ -49,7 +49,9 @@
     "generate:hud": "node scripts/generate-hud-svg.mjs && node scripts/generate-hud-lottie.mjs",
     "generate:blocks": "node scripts/generate-blocks-svg.mjs && node scripts/generate-blocks-lottie.mjs",
     "generate:items": "node scripts/generate-items-svg.mjs && node scripts/generate-items-lottie.mjs",
-    "generate:l01": "node scripts/generate-l01-sb3.mjs",
+    "generate:l01": "node scripts/generate-l01-sb3.mjs l01",
+    "generate:l02": "node scripts/generate-l01-sb3.mjs l02",
+    "generate:starters": "node scripts/generate-l01-sb3.mjs all",
     "check:l01": "node --test scripts/l01-sb3.test.mjs",
     "preview": "vite preview",
     "postinstall": "node scripts/copy-canvaskit.mjs"

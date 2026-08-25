@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { md5, unzipSb3 } from "./lib/scratch-sb3.mjs";
-import { buildL01, GROUND_Y } from "./generate-l01-sb3.mjs";
+import { buildL01, buildL02, GROUND_Y } from "./generate-l01-sb3.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -123,5 +123,42 @@ describe("L01 sb3", () => {
     assert.match(svg, /fill="#79553a"/);
     assert.equal(json.targets.find((t) => t.name === "史蒂夫").y, GROUND_Y);
     assert.equal((svg.match(/<g transform="translate/g) ?? []).length, 16);
+  });
+});
+
+describe("L02 sb3", () => {
+  it("puts a repeat shell on the green flag and leaves change-x disconnected", () => {
+    const { json } = buildL02(false);
+    const sprite = steve(json);
+    assert.deepEqual(chainOpcodes(sprite, "event_whenflagclicked", "control_repeat"), [
+      "event_whenflagclicked",
+      "looks_show",
+      "motion_gotoxy",
+      "control_repeat",
+    ]);
+    const repeat = Object.values(sprite.blocks).find((b) => b.opcode === "control_repeat");
+    assert.equal(repeat.inputs.TIMES[1][1], "10");
+    assert.equal(repeat.inputs.SUBSTACK, undefined);
+    const change = Object.values(sprite.blocks).find((b) => b.opcode === "motion_changexby");
+    assert.equal(change.parent, null);
+    assert.equal(change.topLevel, true);
+    assert.equal(change.inputs.DX[1][1], "10");
+  });
+
+  it("nests change-x inside repeat 20 times in the teacher key", () => {
+    const { json } = buildL02(true);
+    const sprite = steve(json);
+    const repeat = Object.values(sprite.blocks).find((b) => b.opcode === "control_repeat");
+    assert.equal(repeat.inputs.TIMES[1][1], "20");
+    const changeId = repeat.inputs.SUBSTACK[1];
+    assert.equal(sprite.blocks[changeId].opcode, "motion_changexby");
+    assert.equal(sprite.blocks[changeId].parent, Object.entries(sprite.blocks).find(([, b]) => b === repeat)[0]);
+    assert.equal(sprite.blocks[changeId].inputs.DX[1][1], "10");
+  });
+
+  it("writes committed L02 starter files that stay in sync", () => {
+    const { zip } = buildL02(false);
+    const onDisk = readFileSync(join(ROOT, "curriculum/beginner/starters/L02-我和我的大石.sb3"));
+    assert.equal(Buffer.compare(zip, onDisk), 0);
   });
 });

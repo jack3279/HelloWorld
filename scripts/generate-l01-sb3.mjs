@@ -164,7 +164,11 @@ function addIdleLoop(blocks, costumeNames, waitSecs, x, y) {
   delete blocks[stepIds[0]].y;
 }
 
-function steveScripts(fillConnected) {
+function timesInput(value) {
+  return [1, [6, String(value)]];
+}
+
+function steveScripts(lesson, fillConnected) {
   const comments = {};
   const blocks = {};
   const flagId = uid();
@@ -173,38 +177,86 @@ function steveScripts(fillConnected) {
   const changeId = uid();
   const commentId = uid();
 
-  comments[commentId] = {
-    blockId: fillConnected ? changeId : goId,
-    x: 280,
-    y: 80,
-    width: 220,
-    height: 140,
-    minimized: false,
-    text: fillConnected
-      ? "参考答案：绿旗后先回到左边，再往右走。数字 200 刚好碰到苹果。学生文件里这块是断开的。"
-      : "把下面这块橙色积木接到「移到」下面，再点绿旗。一次走不到，就把 10 改成 20、50、200 再试。",
-  };
+  if (lesson === 1) {
+    comments[commentId] = {
+      blockId: fillConnected ? changeId : goId,
+      x: 280,
+      y: 80,
+      width: 220,
+      height: 140,
+      minimized: false,
+      text: fillConnected
+        ? "参考答案：绿旗后先回到左边，再往右走。数字 200 刚好碰到苹果。学生文件里这块是断开的。"
+        : "把下面这块橙色积木接到「移到」下面，再点绿旗。一次走不到，就把 10 改成 20、50、200 再试。",
+    };
 
-  blocks[flagId] = block("event_whenflagclicked", { x: 40, y: 60 });
-  blocks[showId] = block("looks_show");
-  blocks[goId] = block("motion_gotoxy", {
-    inputs: { X: numInput(STEVE_X), Y: numInput(GROUND_Y) },
-    comment: commentId,
-  });
-  blocks[changeId] = block("motion_changexby", {
-    inputs: { DX: numInput(fillConnected ? 200 : 10) },
-    x: 40,
-    y: 220,
-    topLevel: !fillConnected,
-  });
+    blocks[flagId] = block("event_whenflagclicked", { x: 40, y: 60 });
+    blocks[showId] = block("looks_show");
+    blocks[goId] = block("motion_gotoxy", {
+      inputs: { X: numInput(STEVE_X), Y: numInput(GROUND_Y) },
+      comment: commentId,
+    });
+    blocks[changeId] = block("motion_changexby", {
+      inputs: { DX: numInput(fillConnected ? 200 : 10) },
+      x: 40,
+      y: 220,
+      topLevel: !fillConnected,
+    });
 
-  if (fillConnected) {
-    chain(blocks, [flagId, showId, goId, changeId]);
+    if (fillConnected) {
+      chain(blocks, [flagId, showId, goId, changeId]);
+    } else {
+      chain(blocks, [flagId, showId, goId]);
+      blocks[changeId].parent = null;
+      blocks[changeId].next = null;
+      blocks[changeId].topLevel = true;
+    }
+  } else if (lesson === 2) {
+    const repeatId = uid();
+    const repeats = fillConnected ? 20 : 10;
+    comments[commentId] = {
+      blockId: fillConnected ? changeId : repeatId,
+      x: 280,
+      y: 80,
+      width: 240,
+      height: 160,
+      minimized: false,
+      text: fillConnected
+        ? "参考答案：重复 20 次、每次 +10，一共走 200，刚好碰到苹果。学生文件里橙色积木是断开的，要拖进重复里面；也可以改次数。"
+        : "把下面「将 x 坐标增加 10」拖进「重复」的缺口里，再点绿旗。一次走不到，就把重复次数改成 20，或把 10 改大。",
+    };
+
+    blocks[flagId] = block("event_whenflagclicked", { x: 40, y: 60 });
+    blocks[showId] = block("looks_show");
+    blocks[goId] = block("motion_gotoxy", {
+      inputs: { X: numInput(STEVE_X), Y: numInput(GROUND_Y) },
+    });
+    blocks[repeatId] = block("control_repeat", {
+      inputs: { TIMES: timesInput(repeats) },
+      comment: commentId,
+    });
+    blocks[changeId] = block("motion_changexby", {
+      inputs: { DX: numInput(10) },
+      x: 40,
+      y: 260,
+      topLevel: !fillConnected,
+    });
+
+    chain(blocks, [flagId, showId, goId, repeatId]);
+    if (fillConnected) {
+      blocks[repeatId].inputs.SUBSTACK = [2, changeId];
+      blocks[changeId].parent = repeatId;
+      blocks[changeId].next = null;
+      blocks[changeId].topLevel = false;
+      delete blocks[changeId].x;
+      delete blocks[changeId].y;
+    } else {
+      blocks[changeId].parent = null;
+      blocks[changeId].next = null;
+      blocks[changeId].topLevel = true;
+    }
   } else {
-    chain(blocks, [flagId, showId, goId]);
-    blocks[changeId].parent = null;
-    blocks[changeId].next = null;
-    blocks[changeId].topLevel = true;
+    throw new Error(`unsupported lesson ${lesson}`);
   }
 
   addIdleLoop(
@@ -268,13 +320,17 @@ function appleScripts() {
   return { blocks, comments: {} };
 }
 
-function golemScripts() {
+function golemScripts(lesson) {
   const blocks = {};
   const flagId = uid();
   const goId = uid();
   const sayId = uid();
   const recvId = uid();
   const say2Id = uid();
+  const hello =
+    lesson === 2
+      ? "点一次绿旗就够！把往右走放进重复里。"
+      : "点绿旗，往右走到苹果那里！";
 
   blocks[flagId] = block("event_whenflagclicked", { x: 40, y: 60 });
   blocks[goId] = block("motion_gotoxy", {
@@ -282,7 +338,7 @@ function golemScripts() {
   });
   blocks[sayId] = block("looks_sayforsecs", {
     inputs: {
-      MESSAGE: strInput("点绿旗，往右走到苹果那里！"),
+      MESSAGE: strInput(hello),
       SECS: numInput(3),
     },
   });
@@ -310,7 +366,7 @@ function golemScripts() {
   return { blocks, comments: {} };
 }
 
-export function buildL01(fillConnected) {
+export function buildLesson(lesson, fillConnected) {
   resetUid();
   const files = {};
   const costumes = [];
@@ -332,9 +388,9 @@ export function buildL01(fillConnected) {
     addCostume(costumeFromFrame(name, rel, 248, 540)),
   );
 
-  const steve = steveScripts(fillConnected);
+  const steve = steveScripts(lesson, fillConnected);
   const apple = appleScripts();
-  const golem = golemScripts();
+  const golem = golemScripts(lesson);
 
   const json = projectJson([
     stageTarget({
@@ -378,16 +434,34 @@ export function buildL01(fillConnected) {
   return { zip: zipSb3(files), json };
 }
 
-function main() {
-  mkdirSync(OUT_DIR, { recursive: true });
-  const starter = buildL01(false);
-  const key = buildL01(true);
-  const starterPath = join(OUT_DIR, "L01-我和我的大石.sb3");
-  const keyPath = join(OUT_DIR, "L01-参考答案.sb3");
+export function buildL01(fillConnected) {
+  return buildLesson(1, fillConnected);
+}
+
+export function buildL02(fillConnected) {
+  return buildLesson(2, fillConnected);
+}
+
+function writePair(lesson, build) {
+  const starter = build(false);
+  const key = build(true);
+  const starterPath = join(OUT_DIR, `L0${lesson}-我和我的大石.sb3`);
+  const keyPath = join(OUT_DIR, `L0${lesson}-参考答案.sb3`);
   writeFileSync(starterPath, starter.zip);
   writeFileSync(keyPath, key.zip);
   console.log(`wrote ${starterPath} (${starter.zip.length} bytes)`);
   console.log(`wrote ${keyPath} (${key.zip.length} bytes)`);
+}
+
+function main() {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const which = process.argv[2] ?? "all";
+  if (which === "l01" || which === "1") writePair(1, buildL01);
+  else if (which === "l02" || which === "2") writePair(2, buildL02);
+  else {
+    writePair(1, buildL01);
+    writePair(2, buildL02);
+  }
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
