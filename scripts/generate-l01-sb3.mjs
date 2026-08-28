@@ -251,6 +251,47 @@ function steveScripts(lesson, fillConnected) {
       blocks[changeId].next = null;
       blocks[changeId].topLevel = true;
     }
+  } else if (lesson === 3) {
+    const keyId = uid();
+    comments[commentId] = {
+      blockId: fillConnected ? changeId : keyId,
+      x: 280,
+      y: 80,
+      width: 240,
+      height: 150,
+      minimized: false,
+      text: fillConnected
+        ? "参考答案：按住右箭头才往右走。绿旗只负责回到左边，不会自己跑。"
+        : "把下面「将 x 坐标增加 4」拖进「当按下右移键」下面，再按住右箭头走到大石身边。",
+    };
+
+    blocks[flagId] = block("event_whenflagclicked", { x: 40, y: 60 });
+    blocks[showId] = block("looks_show");
+    blocks[goId] = block("motion_gotoxy", {
+      inputs: { X: numInput(STEVE_X), Y: numInput(GROUND_Y) },
+    });
+    chain(blocks, [flagId, showId, goId]);
+
+    blocks[keyId] = block("event_whenkeypressed", {
+      x: 40,
+      y: 200,
+      fields: { KEY_OPTION: ["right arrow", null] },
+      comment: commentId,
+    });
+    blocks[changeId] = block("motion_changexby", {
+      inputs: { DX: numInput(4) },
+      x: 40,
+      y: 280,
+      topLevel: !fillConnected,
+    });
+    if (fillConnected) {
+      chain(blocks, [keyId, changeId]);
+    } else {
+      blocks[keyId].next = null;
+      blocks[changeId].parent = null;
+      blocks[changeId].next = null;
+      blocks[changeId].topLevel = true;
+    }
   } else {
     throw new Error(`unsupported lesson ${lesson}`);
   }
@@ -321,12 +362,12 @@ function golemScripts(lesson) {
   const flagId = uid();
   const goId = uid();
   const sayId = uid();
-  const recvId = uid();
-  const say2Id = uid();
   const hello =
-    lesson === 2
-      ? "点一次绿旗就够！把往右走放进重复里。"
-      : "点绿旗，往右走到苹果那里！";
+    lesson === 3
+      ? "按右键走到我这边！"
+      : lesson === 2
+        ? "点一次绿旗就够！把往右走放进重复里。"
+        : "点绿旗，往右走到苹果那里！";
 
   blocks[flagId] = block("event_whenflagclicked", { x: 40, y: 60 });
   blocks[goId] = block("motion_gotoxy", {
@@ -340,18 +381,49 @@ function golemScripts(lesson) {
   });
   chain(blocks, [flagId, goId, sayId]);
 
-  blocks[recvId] = block("event_whenbroadcastreceived", {
-    x: 40,
-    y: 260,
-    fields: { BROADCAST_OPTION: [BROADCAST_GOT_APPLE, BROADCAST_GOT_APPLE] },
-  });
-  blocks[say2Id] = block("looks_sayforsecs", {
-    inputs: {
-      MESSAGE: strInput("拿到啦，真棒！"),
-      SECS: numInput(2),
-    },
-  });
-  chain(blocks, [recvId, say2Id]);
+  if (lesson === 3) {
+    const waitId = uid();
+    const sayWinId = uid();
+    const touchId = uid();
+    const menuId = uid();
+    blocks[waitId] = block("control_wait_until", {
+      inputs: { CONDITION: [2, touchId] },
+    });
+    blocks[touchId] = block("sensing_touchingobject", {
+      parent: waitId,
+      inputs: { TOUCHINGOBJECTMENU: [1, menuId] },
+      topLevel: false,
+    });
+    blocks[menuId] = block("sensing_touchingobjectmenu", {
+      parent: touchId,
+      shadow: true,
+      fields: { TOUCHINGOBJECTMENU: ["史蒂夫", "史蒂夫"] },
+      topLevel: false,
+    });
+    blocks[sayWinId] = block("looks_sayforsecs", {
+      inputs: {
+        MESSAGE: strInput("到啦，真棒！"),
+        SECS: numInput(2),
+      },
+    });
+    chain(blocks, [flagId, goId, sayId, waitId, sayWinId]);
+  } else {
+    const recvId = uid();
+    const say2Id = uid();
+    blocks[recvId] = block("event_whenbroadcastreceived", {
+      x: 40,
+      y: 260,
+      fields: { BROADCAST_OPTION: [BROADCAST_GOT_APPLE, BROADCAST_GOT_APPLE] },
+    });
+    blocks[say2Id] = block("looks_sayforsecs", {
+      inputs: {
+        MESSAGE: strInput("拿到啦，真棒！"),
+        SECS: numInput(2),
+      },
+    });
+    chain(blocks, [recvId, say2Id]);
+  }
+
   addIdleLoop(
     blocks,
     GOLEM_IDLE.map(([name]) => name),
@@ -438,6 +510,10 @@ export function buildL02(fillConnected) {
   return buildLesson(2, fillConnected);
 }
 
+export function buildL03(fillConnected) {
+  return buildLesson(3, fillConnected);
+}
+
 function writePair(lesson, build) {
   const starter = build(false);
   const key = build(true);
@@ -454,9 +530,11 @@ function main() {
   const which = process.argv[2] ?? "all";
   if (which === "l01" || which === "1") writePair(1, buildL01);
   else if (which === "l02" || which === "2") writePair(2, buildL02);
+  else if (which === "l03" || which === "3") writePair(3, buildL03);
   else {
     writePair(1, buildL01);
     writePair(2, buildL02);
+    writePair(3, buildL03);
   }
 }
 

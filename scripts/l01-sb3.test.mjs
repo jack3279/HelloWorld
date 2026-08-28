@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { md5, unzipSb3 } from "./lib/scratch-sb3.mjs";
-import { buildL01, buildL02, GROUND_Y } from "./generate-l01-sb3.mjs";
+import { buildL01, buildL02, buildL03, GROUND_Y } from "./generate-l01-sb3.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -162,6 +162,44 @@ describe("L02 sb3", () => {
   it("writes committed L02 starter files that stay in sync", () => {
     const { zip } = buildL02(false);
     const onDisk = readFileSync(join(ROOT, "curriculum/beginner/starters/L02-我和我的大石.sb3"));
+    assert.equal(Buffer.compare(zip, onDisk), 0);
+  });
+});
+
+describe("L03 sb3", () => {
+  it("resets on green flag and leaves change-x under a disconnected right-arrow hat", () => {
+    const { json } = buildL03(false);
+    const sprite = steve(json);
+    assert.deepEqual(chainOpcodes(sprite, "event_whenflagclicked", "motion_gotoxy"), [
+      "event_whenflagclicked",
+      "looks_show",
+      "motion_gotoxy",
+    ]);
+    assert.ok(!Object.values(sprite.blocks).some((b) => b.opcode === "control_repeat"));
+    const key = Object.values(sprite.blocks).find((b) => b.opcode === "event_whenkeypressed");
+    assert.ok(key);
+    assert.equal(key.fields.KEY_OPTION[0], "right arrow");
+    assert.equal(key.next, null);
+    const change = Object.values(sprite.blocks).find((b) => b.opcode === "motion_changexby");
+    assert.equal(change.parent, null);
+    assert.equal(change.topLevel, true);
+    assert.equal(change.inputs.DX[1][1], "4");
+  });
+
+  it("connects change-x to the right-arrow hat in the teacher key", () => {
+    const { json } = buildL03(true);
+    const sprite = steve(json);
+    assert.deepEqual(chainOpcodes(sprite, "event_whenkeypressed", "motion_changexby"), [
+      "event_whenkeypressed",
+      "motion_changexby",
+    ]);
+    const golem = json.targets.find((t) => t.name === "大石");
+    assert.ok(Object.values(golem.blocks).some((b) => b.opcode === "control_wait_until"));
+  });
+
+  it("writes committed L03 starter files that stay in sync", () => {
+    const { zip } = buildL03(false);
+    const onDisk = readFileSync(join(ROOT, "curriculum/beginner/starters/L03-我和我的大石.sb3"));
     assert.equal(Buffer.compare(zip, onDisk), 0);
   });
 });
