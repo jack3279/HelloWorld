@@ -1,0 +1,236 @@
+{
+  "stage": "beginner",
+  "hours": 24,
+  "ageMin": 7,
+  "masterProject": "我和我的大石",
+  "style": "code.org-fill-in",
+  "platform": "scratch3-side-scroller",
+  "notUsed": ["turn-left", "turn-right", "move-forward-grid", "camera-scroll"],
+  "reuse": "One .sb3 for all 24 lessons. Each starter is the previous lesson key with one new hole.",
+  "helper": { "name": "大石", "sprite": "assets/iron-golem-sprites/" },
+  "player": { "name": "史蒂夫", "sprite": "assets/steve-sprites/" },
+  "lessonFlow": ["show-goal", "fill-blanks", "run", "explain-after-success", "star-challenge", "save-same-file"],
+  "works": [
+    {
+      "id": "walk",
+      "title": "走路",
+      "lessons": ["L01", "L02", "L03", "L04", "L05", "L06"],
+      "scene": "one-screen grass; apple; golem on the right"
+    },
+    {
+      "id": "jump",
+      "title": "跳跃",
+      "lessons": ["L07", "L08", "L09", "L10", "L11", "L12"],
+      "scene": "same file; small river in the middle",
+      "wraps": ["左右走"]
+    },
+    {
+      "id": "mine",
+      "title": "挖放",
+      "lessons": ["L13", "L14", "L15", "L16", "L17", "L18"],
+      "scene": "same file; stone hill and chest",
+      "wraps": ["左右走", "跳跃"]
+    },
+    {
+      "id": "help",
+      "title": "帮忙",
+      "lessons": ["L19", "L20", "L21", "L22", "L23", "L24"],
+      "scene": "same file; hazard puddle; golem becomes helper",
+      "wraps": ["左右走", "跳跃", "挖一下", "放一块"]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "L01",
+      "title": "往右走一点点",
+      "concept": "sequence",
+      "provided": ["stage", "sprites", "green-flag shell", "golem speech", "apple hide on touch"],
+      "blank": ["change x by 10"],
+      "explainAfter": "右走是 x 变大"
+    },
+    {
+      "id": "L02",
+      "title": "重复好多遍",
+      "concept": "loop",
+      "provided": ["repeat 10 shell", "wait 0.08 inside repeat"],
+      "blank": ["change x by 10 above wait inside repeat"],
+      "explainAfter": "重复 = 同一件事做很多遍；等待让一步一步看得见"
+    },
+    {
+      "id": "L03",
+      "title": "按右键才走",
+      "concept": "key-event",
+      "provided": ["when right arrow shell"],
+      "blank": ["change x by 4"],
+      "explainAfter": "按键是你说了才动"
+    },
+    {
+      "id": "L04",
+      "title": "左边也能走",
+      "concept": "left-right-face",
+      "provided": ["when left arrow shell", "rotation style left-right"],
+      "blank": ["change x by -4", "point towards -90"],
+      "explainAfter": "左是 x 变小；面向是脸朝哪，不是格子转向"
+    },
+    {
+      "id": "L05",
+      "title": "走的时候换造型",
+      "concept": "costume",
+      "provided": ["run-0..run-7 costumes"],
+      "blank": ["next costume"],
+      "explainAfter": "换照片就是动画"
+    },
+    {
+      "id": "L06",
+      "title": "碰到才算到",
+      "concept": "if-touching",
+      "provided": ["if shell", "variable 拿到苹果 created by teacher"],
+      "blank": ["touching apple?"],
+      "explainAfter": "如果在问是非题"
+    },
+    {
+      "id": "L07",
+      "title": "往上跳一下",
+      "concept": "change-y",
+      "provided": ["when space shell", "左右走 wrapped"],
+      "blank": ["change y by 12"],
+      "explainAfter": "y 就是高低"
+    },
+    {
+      "id": "L08",
+      "title": "跳完要落下",
+      "concept": "gravity",
+      "provided": ["forever if not touching ground"],
+      "blank": ["change y by -8"],
+      "explainAfter": "没有地就往下掉"
+    },
+    {
+      "id": "L09",
+      "title": "踩着地才能再跳",
+      "concept": "if-on-ground",
+      "provided": ["if hole on space"],
+      "blank": ["touching ground?"],
+      "explainAfter": "着地才能再跳"
+    },
+    {
+      "id": "L10",
+      "title": "跳过小河",
+      "concept": "use-what-you-know",
+      "provided": ["river", "respawn on water"],
+      "blank": [],
+      "explainAfter": "走是 x，跳是 y，合在一起过河"
+    },
+    {
+      "id": "L11",
+      "title": "跑起来跳得远一点",
+      "concept": "step-size",
+      "provided": ["wider river"],
+      "blank": ["replace 4 with 7"],
+      "explainAfter": "数字不同就是走和跑"
+    },
+    {
+      "id": "L12",
+      "title": "把苹果送给大石",
+      "concept": "sequence-of-checks",
+      "provided": ["holding-apple variable", "two if shells"],
+      "blank": ["set holding-apple to 1", "broadcast 过关"],
+      "explainAfter": "第2章毕业：x/y/碰到/变量"
+    },
+    {
+      "id": "L13",
+      "title": "挖掉面前的石头",
+      "concept": "hide-on-broadcast",
+      "provided": ["broadcast 挖开", "if touching steve"],
+      "blank": ["hide"],
+      "explainAfter": "挖是让碰到的石头消失"
+    },
+    {
+      "id": "L14",
+      "title": "手里换成镐",
+      "concept": "costume-on-use",
+      "provided": ["swing costumes"],
+      "blank": ["switch costume to swing-0"],
+      "explainAfter": "用的时候换样子"
+    },
+    {
+      "id": "L15",
+      "title": "在空地上放一块",
+      "concept": "show-block",
+      "provided": ["hidden dirt sprite", "go to steve"],
+      "blank": ["show"],
+      "explainAfter": "放是挖的反过来"
+    },
+    {
+      "id": "L16",
+      "title": "多放几块搭台阶",
+      "concept": "clone",
+      "provided": ["when I start as clone"],
+      "blank": ["create clone of myself"],
+      "explainAfter": "克隆 = 再变出一块"
+    },
+    {
+      "id": "L17",
+      "title": "挖一块数加一",
+      "concept": "variable-increment",
+      "provided": ["variable 圆石 created by teacher"],
+      "blank": ["change 圆石 by 1"],
+      "explainAfter": "变量是记分牌"
+    },
+    {
+      "id": "L18",
+      "title": "圆石放进箱子",
+      "concept": "if-count-then",
+      "provided": ["if 圆石 > 2 at chest"],
+      "blank": ["broadcast 过关", "set 圆石 to 0"],
+      "explainAfter": "第3章毕业：碰到+如果+变量"
+    },
+    {
+      "id": "L19",
+      "title": "吃苹果补力气",
+      "concept": "use-item",
+      "provided": ["variable 力气", "when e"],
+      "blank": ["change 力气 by 1"],
+      "explainAfter": "使用 = 碰到时按键改一个数"
+    },
+    {
+      "id": "L20",
+      "title": "大石跟着走",
+      "concept": "follow-x",
+      "provided": ["if steve x > my x"],
+      "blank": ["change x by 2", "change x by -2"],
+      "explainAfter": "比较 x 就是问他在左还是右"
+    },
+    {
+      "id": "L21",
+      "title": "碰到危险就回家",
+      "concept": "respawn",
+      "provided": ["go to spawn coords"],
+      "blank": ["touching 水?"],
+      "explainAfter": "横版版的熔岩关：回到起点再试"
+    },
+    {
+      "id": "L22",
+      "title": "喊大石来帮忙",
+      "concept": "broadcast",
+      "provided": ["golem glide on 帮忙"],
+      "blank": ["broadcast 帮忙"],
+      "explainAfter": "广播是请别的角色做事"
+    },
+    {
+      "id": "L23",
+      "title": "自己串三条指令",
+      "concept": "multi-blank-quest",
+      "provided": ["three commented holes"],
+      "blank": ["set 到过花", "set 挖过路", "broadcast 帮忙"],
+      "explainAfter": "任务关拆成三步，仍是填空"
+    },
+    {
+      "id": "L24",
+      "title": "启蒙毕业关",
+      "concept": "capstone-four-blanks",
+      "provided": ["full one-screen map", "wrapped walk/jump"],
+      "blank": ["touching ground?", "change 圆石 by 1", "clone", "follow or broadcast"],
+      "explainAfter": "同一份作品填了24课；中级空白变多并开始卷轴"
+    }
+  ]
+}
