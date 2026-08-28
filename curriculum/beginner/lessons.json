@@ -52,9 +52,9 @@
       "id": "L02",
       "title": "重复好多遍",
       "concept": "loop",
-      "provided": ["repeat 10 shell"],
-      "blank": ["change x by 10 inside repeat"],
-      "explainAfter": "重复 = 同一件事做很多遍"
+      "provided": ["repeat 10 shell", "wait 0.08 inside repeat"],
+      "blank": ["change x by 10 above wait inside repeat"],
+      "explainAfter": "重复 = 同一件事做很多遍；等待让一步一步看得见"
     },
     {
       "id": "L03",

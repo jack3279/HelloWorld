@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * Build the L01 Scratch starter (and teacher key) from repo pixel assets.
+ * Build beginner Scratch starters (and teacher keys) from repo pixel assets.
  *
- * Starter: Steve has a green-flag shell + a disconnected "change x by 10".
- * Costumes are flat vector SVGs from assets/ (same idea as the apple/grass
- * color paths). Voxel meshes are flattened for Scratch Paper.js; no PNG.
- * Idle loops on green flag; run/walk frames sit on the sprite for later lessons.
- * Grass/dirt tiles scale the inner 400px texture (not the 56px pad) so
- * neighboring blocks overlap by 4px and Scratch does not show seams.
+ * L01: green-flag shell + disconnected "change x by 10".
+ * L02: repeat shell with wait inside + disconnected "change x by 10".
+ * L03: green-flag reset + right-arrow hat + disconnected "change x by 4".
+ * Costumes are flat vector SVGs from assets/. Voxel meshes are flattened for
+ * Scratch Paper.js; no PNG. Idle loops on green flag; run/walk frames sit on
+ * the sprite for later lessons. Grass/dirt tiles scale the inner 400px texture
+ * (not the 56px pad) so neighboring blocks overlap by 4px and Scratch does not
+ * show seams.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -208,18 +210,21 @@ function steveScripts(lesson, fillConnected) {
       blocks[changeId].topLevel = true;
     }
   } else if (lesson === 2) {
+    // Wait stays inside the C-slot so kids see each step; students only snap change-x.
     const repeatId = uid();
+    const waitId = uid();
     const repeats = fillConnected ? 20 : 10;
+    const stepWait = 0.08;
     comments[commentId] = {
       blockId: fillConnected ? changeId : repeatId,
       x: 280,
       y: 80,
-      width: 240,
-      height: 160,
+      width: 260,
+      height: 180,
       minimized: false,
       text: fillConnected
-        ? "参考答案：重复 20 次、每次 +10，一共走 200，刚好碰到苹果。学生文件里橙色积木是断开的，要拖进重复里面；也可以改次数。"
-        : "把下面「将 x 坐标增加 10」拖进「重复」的缺口里，再点绿旗。一次走不到，就把重复次数改成 20，或把 10 改大。",
+        ? "参考答案：重复 20 次；每次先 +10 再等一会儿，一共走 200。学生文件里橙色积木断开，要拖到「等待」上面（放进重复肚子里）。"
+        : "把下面「将 x 坐标增加 10」拖到「等待」上面，放进「重复」肚子里，再点绿旗。能看见一步一步走。次数不够就改成 20。",
     };
 
     blocks[flagId] = block("event_whenflagclicked", { x: 40, y: 60 });
@@ -227,22 +232,34 @@ function steveScripts(lesson, fillConnected) {
     blocks[goId] = block("motion_gotoxy", {
       inputs: { X: numInput(STEVE_X), Y: numInput(GROUND_Y) },
     });
+    blocks[waitId] = block("control_wait", {
+      inputs: { DURATION: [1, [5, String(stepWait)]] },
+      topLevel: false,
+    });
     blocks[repeatId] = block("control_repeat", {
-      inputs: { TIMES: timesInput(repeats) },
+      inputs: {
+        TIMES: timesInput(repeats),
+        SUBSTACK: [2, fillConnected ? changeId : waitId],
+      },
       comment: commentId,
     });
     blocks[changeId] = block("motion_changexby", {
       inputs: { DX: numInput(10) },
       x: 40,
-      y: 260,
+      y: 280,
       topLevel: !fillConnected,
     });
 
     chain(blocks, [flagId, showId, goId, repeatId]);
+    blocks[waitId].parent = fillConnected ? changeId : repeatId;
+    blocks[waitId].next = null;
+    blocks[waitId].topLevel = false;
+    delete blocks[waitId].x;
+    delete blocks[waitId].y;
+
     if (fillConnected) {
-      blocks[repeatId].inputs.SUBSTACK = [2, changeId];
       blocks[changeId].parent = repeatId;
-      blocks[changeId].next = null;
+      blocks[changeId].next = waitId;
       blocks[changeId].topLevel = false;
       delete blocks[changeId].x;
       delete blocks[changeId].y;

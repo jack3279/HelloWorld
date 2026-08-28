@@ -130,7 +130,7 @@ describe("L01 sb3", () => {
 });
 
 describe("L02 sb3", () => {
-  it("puts a repeat shell on the green flag and leaves change-x disconnected", () => {
+  it("puts a repeat shell with wait inside and leaves change-x disconnected", () => {
     const { json } = buildL02(false);
     const sprite = steve(json);
     assert.deepEqual(chainOpcodes(sprite, "event_whenflagclicked", "control_repeat"), [
@@ -141,22 +141,29 @@ describe("L02 sb3", () => {
     ]);
     const repeat = Object.values(sprite.blocks).find((b) => b.opcode === "control_repeat");
     assert.equal(repeat.inputs.TIMES[1][1], "10");
-    assert.equal(repeat.inputs.SUBSTACK, undefined);
+    const waitId = repeat.inputs.SUBSTACK[1];
+    assert.equal(sprite.blocks[waitId].opcode, "control_wait");
+    assert.equal(sprite.blocks[waitId].inputs.DURATION[1][1], "0.08");
     const change = Object.values(sprite.blocks).find((b) => b.opcode === "motion_changexby");
     assert.equal(change.parent, null);
     assert.equal(change.topLevel, true);
     assert.equal(change.inputs.DX[1][1], "10");
   });
 
-  it("nests change-x inside repeat 20 times in the teacher key", () => {
+  it("nests change-x then wait inside repeat 20 times in the teacher key", () => {
     const { json } = buildL02(true);
     const sprite = steve(json);
-    const repeat = Object.values(sprite.blocks).find((b) => b.opcode === "control_repeat");
+    const repeatEntry = Object.entries(sprite.blocks).find(([, b]) => b.opcode === "control_repeat");
+    const [repeatId, repeat] = repeatEntry;
     assert.equal(repeat.inputs.TIMES[1][1], "20");
     const changeId = repeat.inputs.SUBSTACK[1];
     assert.equal(sprite.blocks[changeId].opcode, "motion_changexby");
-    assert.equal(sprite.blocks[changeId].parent, Object.entries(sprite.blocks).find(([, b]) => b === repeat)[0]);
+    assert.equal(sprite.blocks[changeId].parent, repeatId);
     assert.equal(sprite.blocks[changeId].inputs.DX[1][1], "10");
+    const waitId = sprite.blocks[changeId].next;
+    assert.equal(sprite.blocks[waitId].opcode, "control_wait");
+    assert.equal(sprite.blocks[waitId].parent, changeId);
+    assert.equal(sprite.blocks[waitId].inputs.DURATION[1][1], "0.08");
   });
 
   it("writes committed L02 starter files that stay in sync", () => {
